@@ -1,0 +1,9 @@
+{
+  "profiles": {
+    "Parser_CS": {
+      "commandName": "Project",
+      "commandLineArgs": "snippet_IL_Tests.ffsrc --ramBinLength=100 --debug",
+      "workingDirectory": ".\\"
+    }
+  }
+}
