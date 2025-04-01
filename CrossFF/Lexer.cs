@@ -1,36 +1,21 @@
 ﻿using System.Collections.Generic;
-using System.Collections.ObjectModel;
 using System.Text;
 
 namespace CrossFF
 {
-    class Lexer
+    class Lexer(string srcCodeTxt)
     {
-        int m_pos;
-        int m_curLine;
-        int m_curCol;
-        string m_srcCodeTxt;
-        Token m_curToken;
-        List<Token> m_tokensList;
-        List<Token> m_invalidTokensList;
-        StringBuilder m_strBuffer;
+        int m_pos = 0;
+        int m_curLine = 1;
+        int m_curCol = 1;
+        readonly string m_srcCodeTxt = srcCodeTxt;
+        Token m_curToken = new(TokenType.UNKNOWN, string.Empty, -1, -1);
+        readonly List<Token> m_tokensList = new(64 * 1024); // +64K tokens capacity
+        readonly List<Token> m_invalidTokensList = new(100); // 100 tokens capacity
+        readonly StringBuilder m_strBuffer = new(512); // 512 chars capacity
 
-        public ReadOnlyCollection<Token> Tokens => m_tokensList.AsReadOnly();
-        public ReadOnlyCollection<Token> InvalidTokens => m_invalidTokensList.AsReadOnly();
-
-        public Lexer(string srcCodeTxt)
-        {
-            m_srcCodeTxt = srcCodeTxt;
-
-            m_pos = 0;
-            m_curLine = 1;
-            m_curCol = 1;
-
-            m_curToken = new Token(TokenType.UNKNOWN, string.Empty, 0, 0);
-            m_tokensList = new List<Token>(64 * 1024); // +64K tokens capacity
-            m_invalidTokensList = new List<Token>(100); // 100 tokens capacity
-            m_strBuffer = new StringBuilder(512); // 512 chars capacity
-        }
+        public IReadOnlyList<Token> Tokens => m_tokensList;
+        public IReadOnlyList<Token> InvalidTokens => m_invalidTokensList;
 
         public void Tokenize()
         {
@@ -91,7 +76,7 @@ namespace CrossFF
             }
 
             // Skip comments
-            if (c == '/' && m_srcCodeTxt[m_pos + 1] == '/')
+            if (c == '/' && (m_pos + 1) < m_srcCodeTxt.Length && m_srcCodeTxt[m_pos + 1] == '/')
             {
                 while (c != '\n')
                 {
@@ -121,42 +106,30 @@ namespace CrossFF
                 var tmpStr = m_strBuffer.ToString();
                 var startCol = m_curCol - m_strBuffer.Length;
 
-                switch (tmpStr)
+                var resolvedToken = tmpStr switch
                 {
-                    case "using":
-                        return new Token(TokenType.KEYWORD_USING, tmpStr, m_curLine, startCol);
-                    case "func":
-                        return new Token(TokenType.KEYWORD_FUNC, tmpStr, m_curLine, startCol);
-                    case "var":
-                        return new Token(TokenType.KEYWORD_VAR, tmpStr, m_curLine, startCol);
-                    case "set":
-                        return new Token(TokenType.KEYWORD_SET, tmpStr, m_curLine, startCol);
-                    case "if":
-                        return new Token(TokenType.KEYWORD_IF, tmpStr, m_curLine, startCol);
-                    case "else":
-                        return new Token(TokenType.KEYWORD_ELSE, tmpStr, m_curLine, startCol);
-                    case "goto":
-                        return new Token(TokenType.KEYWORD_GOTO, tmpStr, m_curLine, startCol);
-                    case "return":
-                        return new Token(TokenType.KEYWORD_RETURN, tmpStr, m_curLine, startCol);
-                    case "_":
-                        return new Token(TokenType.UNDERSCORE, tmpStr, m_curLine, startCol);
-                    case "__bool_check":
-                        return new Token(TokenType.BOOL_CHECK, tmpStr, m_curLine, startCol);
+                    "using" => new(TokenType.KEYWORD_USING, tmpStr, m_curLine, startCol),
+                    "func" => new(TokenType.KEYWORD_FUNC, tmpStr, m_curLine, startCol),
+                    "var" => new(TokenType.KEYWORD_VAR, tmpStr, m_curLine, startCol),
+                    "set" => new(TokenType.KEYWORD_SET, tmpStr, m_curLine, startCol),
+                    "if" => new(TokenType.KEYWORD_IF, tmpStr, m_curLine, startCol),
+                    "else" => new(TokenType.KEYWORD_ELSE, tmpStr, m_curLine, startCol),
+                    "goto" => new(TokenType.KEYWORD_GOTO, tmpStr, m_curLine, startCol),
+                    "return" => new(TokenType.KEYWORD_RETURN, tmpStr, m_curLine, startCol),
+                    "_" => new(TokenType.UNDERSCORE, tmpStr, m_curLine, startCol),
+                    "__bool_check" => new(TokenType.BOOL_CHECK, tmpStr, m_curLine, startCol),
 
                     // Macros
-                    case "__INT_MAX__":
-                        return new Token(TokenType.NUMERICAL_LITERAL, int.MaxValue.ToString(), m_curLine, startCol);
-                    case "__INT_WIDTH_BITS__":
-                        return new Token(TokenType.NUMERICAL_LITERAL, (sizeof(int) * 8).ToString(), m_curLine, startCol);
-                    case "__INT_WIDTH_BYTES__":
-                        return new Token(TokenType.NUMERICAL_LITERAL, sizeof(int).ToString(), m_curLine, startCol);
-                    case "__INT_SIGN_BIT_MASK__":
-                        return new Token(TokenType.NUMERICAL_LITERAL, int.MinValue.ToString(), m_curLine, startCol);
+                    "__INT_MAX__" => new(TokenType.NUMERIC_LITERAL, int.MaxValue.ToString(), m_curLine, startCol),
+                    "__INT_WIDTH_BITS__" => new(TokenType.NUMERIC_LITERAL, (sizeof(int) * 8).ToString(), m_curLine, startCol),
+                    "__INT_WIDTH_BYTES__" => new(TokenType.NUMERIC_LITERAL, sizeof(int).ToString(), m_curLine, startCol),
+                    "__INT_SIGN_BIT_MASK__" => new(TokenType.NUMERIC_LITERAL, int.MinValue.ToString(), m_curLine, startCol),
 
-                }
+                    // Default: identifier
+                    _ => new Token(TokenType.IDENTIFIER, tmpStr, m_curLine, startCol)
+                };
 
-                return new Token(TokenType.IDENTIFIER, tmpStr, m_curLine, startCol);
+                return resolvedToken;
             }
             else if (char.IsDigit(c))
             {
@@ -170,7 +143,7 @@ namespace CrossFF
                     }
                     c = m_srcCodeTxt[m_pos];
                 }
-                return new Token(TokenType.NUMERICAL_LITERAL, m_strBuffer.ToString(), m_curLine, m_curCol - m_strBuffer.Length);
+                return new Token(TokenType.NUMERIC_LITERAL, m_strBuffer.ToString(), m_curLine, m_curCol - m_strBuffer.Length);
             }
             else if (c == '(')
             {
@@ -235,7 +208,6 @@ namespace CrossFF
                     }
                     else
                     {
-                        m_strBuffer.Append(c);
                         return new Token(TokenType.UNKNOWN, m_strBuffer.ToString(), m_curLine, m_curCol - m_strBuffer.Length);
                     }
                 }
