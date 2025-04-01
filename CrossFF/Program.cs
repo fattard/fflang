@@ -1555,7 +1555,28 @@ class Program
             }
         }
 
-        var parser = new Parser(System.IO.File.ReadAllText(srcCodePath), ramBinLength_MB, isDebug);
-        parser.Parse();
+        //var parser = new Parser(System.IO.File.ReadAllText(srcCodePath), ramBinLength_MB, isDebug);
+        //parser.Parse();
+
+        CrossFF.Lexer lexer = new CrossFF.Lexer(System.IO.File.ReadAllText(srcCodePath));
+        lexer.Tokenize();
+
+#if DEBUG
+        foreach (var t in lexer.Tokens)
+        {
+            Console.WriteLine(t);
+        }
+        Console.WriteLine();
+        Console.WriteLine($"TOTAL: {lexer.Tokens.Count} tokens");
+#endif
+
+        if (lexer.InvalidTokens.Count > 0)
+        {
+            Console.WriteLine();
+            foreach (var t in lexer.InvalidTokens)
+            {
+                Console.WriteLine($"Error: Line {t.Line,4}:{t.Column,-4} Invalid token '{t.Value}'");
+            }
+        }
     }
 }
