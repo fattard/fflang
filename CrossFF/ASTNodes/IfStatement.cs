@@ -9,5 +9,22 @@ namespace CrossFF.ASTNodes
         public BooleanExpression Condition { get; protected set; } = condition;
         public IReadOnlyList<Statement> Statements => m_statements;
         public ElseStatement? ElseStatement { get; protected set; } = elseStatement;
+
+        public override void Accept(IASTVisitor visitor)
+        {
+            visitor.Visit(this);
+
+            Condition.Accept(visitor);
+
+            foreach (var statement in Statements)
+            {
+                statement.Accept(visitor);
+            }
+
+            visitor.VisitEnded(this);
+
+            // Separated scope
+            ElseStatement?.Accept(visitor);
+        }
     }
 }

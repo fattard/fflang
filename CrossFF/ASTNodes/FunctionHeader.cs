@@ -9,5 +9,21 @@ namespace CrossFF.ASTNodes
         public Identifier FunctionName { get; protected set; } = functionName;
         public IReadOnlyList<Parameter> Parameters => m_parameters;
         public Type ReturnType { get; protected set; } = returnType;
+
+        public override void Accept(IASTVisitor visitor)
+        {
+            visitor.Visit(this);
+
+            FunctionName.Accept(visitor);
+
+            foreach (Parameter parameter in Parameters)
+            {
+                parameter.Accept(visitor);
+            }
+
+            ReturnType.Accept(visitor);
+
+            visitor.VisitEnded(this);
+        }
     }
 }

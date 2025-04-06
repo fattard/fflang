@@ -10,5 +10,24 @@ namespace CrossFF.ASTNodes
         public IReadOnlyList<VariableDeclaration> LocalVariableDeclarations => m_localVarDecls;
         public IReadOnlyList<Statement> Statements => m_statements;
         public ReturnStatement FinalReturnStatement { get; protected set; } = finalReturnStatement;
+
+        public override void Accept(IASTVisitor visitor)
+        {
+            visitor.Visit(this);
+
+            foreach (var localVariableDeclaration in LocalVariableDeclarations)
+            {
+                localVariableDeclaration.Accept(visitor);
+            }
+
+            foreach (var statement in Statements)
+            {
+                statement.Accept(visitor);
+            }
+
+            FinalReturnStatement.Accept(visitor);
+
+            visitor.VisitEnded(this);
+        }
     }
 }
