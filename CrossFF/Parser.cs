@@ -1,13 +1,12 @@
 ﻿using CrossFF.ASTNodes;
 using System.Collections.Generic;
-using System.Linq;
 
 namespace CrossFF
 {
     class Parser(TokenStream aTokenStream, ErrorReporter errorReporter)
     {
         readonly List<Token> m_acceptedTokens = [];
-        Token m_lastAcceptedToken = new Token(TokenType.UNKNOWN, string.Empty, -1, -1);
+        Token m_lastAcceptedToken = new(TokenType.UNKNOWN, string.Empty, 1, 0);
 
         readonly TokenStream m_tokenStream = aTokenStream;
         readonly ErrorReporter m_errorReporter = errorReporter;
@@ -75,8 +74,8 @@ namespace CrossFF
 
         void ReportSyntaxError(string message)
         {
-            int line = 0;
-            int col = 0;
+            int line;
+            int col;
 
             // If error is at next line, report after the last valid one in previous line
             if (LastAcceptedToken.Line == CurToken.Line)
@@ -96,7 +95,7 @@ namespace CrossFF
         void ReportInternalError(string message, bool throwException = true)
         {
             m_errorReporter.Report(ErrorCategory.InternalCompilerError, message, CurToken.Line, CurToken.Column);
-            var lastFormatedMsg = m_errorReporter.Errors.Last().ToString();
+            var lastFormatedMsg = m_errorReporter.Errors[m_errorReporter.Errors.Count - 1].ToString();
 
             if (throwException)
             {
