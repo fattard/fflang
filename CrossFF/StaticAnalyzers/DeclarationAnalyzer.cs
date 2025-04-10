@@ -28,6 +28,12 @@ namespace CrossFF.StaticAnalyzers
 
         public void Visit(FunctionHeader funcHeader)
         {
+            // Don't do anything during 'using' directive
+            if (m_semanticContext.CurrentFunctionScope is null)
+            {
+                return;
+            }
+
             Debug.Assert(m_semanticContext.IsFunctionDeclared(funcHeader.FunctionName.Token.Value));
         }
 

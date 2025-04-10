@@ -126,6 +126,9 @@ namespace CrossFF
         void PrepareBuiltins()
         {
             m_semanticContext.DeclareType(new TypeInfo("Int"));
+#if DEBUG
+            m_semanticContext.DeclareType(new TypeInfo("FakeT"));
+#endif
 
             static Identifier MakeId(string name) => new(new(TokenType.IDENTIFIER, name, 0, 0));
             static Type MakeType(string name) => new(MakeId(name));

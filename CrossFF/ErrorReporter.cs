@@ -34,19 +34,31 @@ namespace CrossFF
     class ErrorReporter
     {
         readonly List<Error> m_errors = [];
+        readonly List<Error> m_warnings = [];
 
         public IReadOnlyList<Error> Errors => m_errors;
 
         public bool HasErrors => m_errors.Count > 0;
+        public bool HasWarnings => m_warnings.Count > 0;
+
+        public bool WarningsAsErrorsEnabled { get; set; } = false;
 
         public void Report(ErrorCategory category, string message, int line, int column, string? filePath = null)
         {
-            m_errors.Add(new Error(category, message, line, column, filePath));
+            var dest = m_errors;
+            if (!WarningsAsErrorsEnabled && category == ErrorCategory.Warning)
+            {
+                dest = m_warnings;
+            }
+
+            dest.Add(new Error(category, message, line, column, filePath));
         }
 
         public void PrintAll()
         {
-            foreach (var error in m_errors.OrderBy(e => e.Line).ThenBy(e => e.Column))
+            var allList = m_errors.Concat(m_warnings);
+
+            foreach (var error in allList.OrderBy(e => e.Line).ThenBy(e => e.Column))
             {
                 Console.WriteLine(error.ToString());
             }

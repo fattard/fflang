@@ -124,7 +124,10 @@ namespace CrossFF
                     continue;
                 }
 
-                ReportSyntaxError($"Unexpected token '{CurToken.Value}'");
+                if (CurToken.Type != TokenType.EOF_TOKEN)
+                {
+                    ReportSyntaxErrorAtToken($"Unexpected token '{CurToken.Value}'", CurToken);
+                }
 
                 // Try next 'using'
                 if (!AttemptSyncRecover([TokenType.KEYWORD_USING]))
@@ -142,7 +145,10 @@ namespace CrossFF
                     continue;
                 }
 
-                //ReportSyntaxError($"Unexpected token '{CurToken.Value}'");
+                if (CurToken.Type != TokenType.EOF_TOKEN)
+                {
+                    ReportSyntaxErrorAtToken($"Unexpected token '{CurToken.Value}'", CurToken);
+                }
 
                 // Try next 'func'
                 if (!AttemptSyncRecover([TokenType.KEYWORD_FUNC]))
@@ -167,7 +173,14 @@ namespace CrossFF
             }
             else if (HasMoreTokens)
             {
-                ReportSyntaxError($"Unexpected token '{CurToken.Value}'");
+                if (CurToken.Type == TokenType.KEYWORD_USING)
+                {
+                    ReportSyntaxErrorAtToken($"Misplaced directive: 'using' directives must be at the top of compilation unit", CurToken);
+                }
+                else
+                {
+                    ReportSyntaxErrorAtToken($"Unexpected token '{CurToken.Value}'", CurToken);
+                }
             }
             else
             {
@@ -351,7 +364,7 @@ namespace CrossFF
             }
             else
             {
-                ReportSyntaxError($"Unexpected token '{CurToken.Value}'");
+                ReportSyntaxErrorAtToken($"Unexpected token '{CurToken.Value}'", CurToken);
 
                 // Try next param
                 if (!AttemptSyncRecover([TokenType.COMMA, TokenType.R_PAREN]))
@@ -371,7 +384,7 @@ namespace CrossFF
                 }
                 else
                 {
-                    ReportSyntaxError($"Unexpected token '{CurToken.Value}'");
+                    ReportSyntaxErrorAtToken($"Unexpected token '{CurToken.Value}'", CurToken);
 
                     // Try next param
                     if (!AttemptSyncRecover([TokenType.COMMA, TokenType.R_PAREN]))
@@ -450,7 +463,7 @@ namespace CrossFF
                         continue;
                     }
 
-                    ReportSyntaxError($"Unexpected token '{CurToken.Value}'");
+                    ReportSyntaxErrorAtToken($"Unexpected token '{CurToken.Value}'", CurToken);
 
                     // Try next 'var'
                     if (!AttemptSyncRecover([TokenType.KEYWORD_VAR]))
@@ -471,7 +484,7 @@ namespace CrossFF
                     switch (CurToken.Type)
                     {
                         case TokenType.KEYWORD_ELSE:
-                            ReportSyntaxError($"Invalid statement. 'else' cannot start a statement");
+                            ReportSyntaxErrorAtToken($"Invalid statement. 'else' cannot start a statement", CurToken);
                             break;
 
                         case TokenType.L_PAREN:
@@ -482,8 +495,12 @@ namespace CrossFF
                             ReportSyntaxError($"Invalid statement. Assignment is available using the 'set' statement");
                             break;
 
+                        case TokenType.KEYWORD_VAR:
+                            ReportSyntaxErrorAtToken($"Misplaced declaration: 'var' declarations must be at the top of function body", CurToken);
+                            break;
+
                         default:
-                            ReportSyntaxError($"Unexpected token '{CurToken.Value}'");
+                            ReportSyntaxErrorAtToken($"Unexpected token '{CurToken.Value}'", CurToken);
                             break;
                     }
 
@@ -855,7 +872,7 @@ namespace CrossFF
                     switch (CurToken.Type)
                     {
                         case TokenType.KEYWORD_ELSE:
-                            ReportSyntaxError($"Invalid statement. 'else' cannot start a statement");
+                            ReportSyntaxErrorAtToken($"Invalid statement. 'else' cannot start a statement", CurToken);
                             break;
 
                         case TokenType.L_PAREN:

@@ -2,7 +2,7 @@
 
 static class IL_Emitter
 {
-    static StringBuilder s_sb = new StringBuilder();
+    static StringBuilder s_sb = new();
 
     static string WriteIL_Begin()
     {

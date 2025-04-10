@@ -37,7 +37,15 @@ namespace CrossFF.StaticAnalyzers
                 var destLabelToken = gotoInfo.Node.TargetLabel.Token;
                 if (!m_semanticContext.IsLabelDeclared(destLabelToken.Value))
                 {
-                    ReportSemanticErrorAtToken($"Use of undeclared label '{destLabelToken.Value}' in the current context", destLabelToken);
+                    // Move unresolved to outer scope, must be a forward goto
+                    if (m_pendingGotoInfos.Count > 0)
+                    {
+                        m_pendingGotoInfos.Peek().Add(gotoInfo);
+                    }
+                    else
+                    {
+                        ReportSemanticErrorAtToken($"Use of undeclared label '{destLabelToken.Value}' in the current context", destLabelToken);
+                    }
                 }
             }
         }

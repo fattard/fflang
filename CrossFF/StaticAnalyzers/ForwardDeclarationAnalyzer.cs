@@ -87,7 +87,7 @@ namespace CrossFF.StaticAnalyzers
         {
             if (declParam.ParamType.TypeName.Token.Value != fwDeclParam.ParamType.TypeName.Token.Value)
             {
-                var pName = declParam.ParamName.Token.Value;
+                //var pName = declParam.ParamName.Token.Value;
                 var pType = declParam.ParamType.TypeName.Token.Value;
                 var pToken = declParam.ParamType.TypeName.Token;
                 //var fwName = fwDeclParam.ParamName.Token.Value;

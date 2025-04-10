@@ -13,10 +13,10 @@ class Program
 
         if (args.Length == 0)
         {
-            Console.WriteLine("Nothing to parse.");
+            Console.WriteLine("Nothing to compile.");
             Console.WriteLine();
             Console.WriteLine("Usage:");
-            Console.WriteLine("    ILGenerator_CS <src_file_path> [--ramBinLength=<length>] [--debug]");
+            Console.WriteLine("    xFF <src_file_path> [--ramBinLength=<length>] [--debug]");
             Console.WriteLine();
             Console.WriteLine("Params:");
             Console.WriteLine("    src_file_path:               Path to the FFLang source code file");
@@ -54,13 +54,13 @@ class Program
             }
         }
 
-        System.Diagnostics.Stopwatch stopwatch = new System.Diagnostics.Stopwatch();
-        FileInfo fileInfo = new FileInfo(srcCodePath);
+        System.Diagnostics.Stopwatch stopwatch = new();
+        FileInfo fileInfo = new(srcCodePath);
 
-        ErrorReporter errorReporter = new ErrorReporter();
+        ErrorReporter errorReporter = new();
 
         stopwatch.Start();
-        Lexer lexer = new Lexer(File.ReadAllText(fileInfo.FullName));
+        Lexer lexer = new(File.ReadAllText(fileInfo.FullName));
         lexer.Tokenize();
 
 #if DEBUG
@@ -160,114 +160,129 @@ class Program
 
     static void GenerateILCode_Statement(FunctionDeclaration func, Statement stmt)
     {
-        if (stmt is LabelDeclaration)
+        switch (stmt)
         {
-            var label = (LabelDeclaration)stmt;
-            IL_Emitter.Emit_Label(label.LabelName.Token.Value);
-        }
-        else if (stmt is GotoStatement)
-        {
-            var go = (GotoStatement)stmt;
-            IL_Emitter.Emit_Goto(go.TargetLabel.Token.Value);
-        }
-        else if (stmt is SetStatement)
-        {
-            var set = (SetStatement)stmt;
-            GenerateILCode_Expression(func, set.AssignmentExpression);
-            for (int i = 0; i < func.FunctionHeader.Parameters.Count; ++i)
-            {
-                if (func.FunctionHeader.Parameters[i].ParamName.Token.Value == set.TargetVarName.Token.Value)
+            case LabelDeclaration labelDeclaration:
                 {
-                    IL_Emitter.Emit_StoreArgVar(i);
-                    break;
+                    IL_Emitter.Emit_Label(labelDeclaration.LabelName.Token.Value);
                 }
-            }
-            for (int i = 0; i < func.FunctionBody.LocalVariableDeclarations.Count; ++i)
-            {
-                if (func.FunctionBody.LocalVariableDeclarations[i].VarName.Token.Value == set.TargetVarName.Token.Value)
-                {
-                    IL_Emitter.Emit_StoreLocalVar(i);
-                    break;
-                }
-            }
-        }
-        else if (stmt is DiscardStatement)
-        {
-            var discarded = (DiscardStatement)stmt;
-            foreach (var arg in discarded.FunctionInvocation.FunctionInvocationTail.Arguments)
-            {
-                GenerateILCode_Expression(func, arg.Expression);
-            }
-            IL_Emitter.Emit_Call(discarded.FunctionInvocation.TargetFunctionName.Token.Value, discarded.FunctionInvocation.FunctionInvocationTail.Arguments.Count);
-            IL_Emitter.Emit_DiscardReturn();
-        }
-        else if (stmt is IfStatement)
-        {
-            var ifStatement = (IfStatement)stmt;
-            GenerateILCode_Expression(func, ifStatement.Condition.Expression);
-            IL_Emitter.Emit_BoolCheck();
-            int curIfLabelCount = _ifLabelCounter;
-            _ifLabelCounter++;
-            IL_Emitter.Emit_IfBegin(curIfLabelCount);
-            foreach (var if_stmt in ifStatement.Statements)
-            {
-                GenerateILCode_Statement(func, if_stmt);
-            }
-            if (ifStatement.ElseStatement is not null)
-            {
-                IL_Emitter.Emit_Else(true, curIfLabelCount);
-                GenerateILCode_Statement(func, ifStatement.ElseStatement);
-            }
-            else
-            {
-                IL_Emitter.Emit_Else(false, curIfLabelCount);
-            }
+                break;
 
-            IL_Emitter.Emit_IfEnd(curIfLabelCount);
-        }
-        else if (stmt is ElseStatement)
-        {
-            foreach (var else_stmt in ((ElseStatement)stmt).Statements)
-            {
-                GenerateILCode_Statement(func, else_stmt);
-            }
+            case GotoStatement gotoStatement:
+                {
+                    IL_Emitter.Emit_Goto(gotoStatement.TargetLabel.Token.Value);
+                }
+                break;
+
+            case SetStatement setStatement:
+                {
+                    GenerateILCode_Expression(func, setStatement.AssignmentExpression);
+                    for (int i = 0; i < func.FunctionHeader.Parameters.Count; ++i)
+                    {
+                        if (func.FunctionHeader.Parameters[i].ParamName.Token.Value == setStatement.TargetVarName.Token.Value)
+                        {
+                            IL_Emitter.Emit_StoreArgVar(i);
+                            break;
+                        }
+                    }
+                    for (int i = 0; i < func.FunctionBody.LocalVariableDeclarations.Count; ++i)
+                    {
+                        if (func.FunctionBody.LocalVariableDeclarations[i].VarName.Token.Value == setStatement.TargetVarName.Token.Value)
+                        {
+                            IL_Emitter.Emit_StoreLocalVar(i);
+                            break;
+                        }
+                    }
+                }
+                break;
+
+            case DiscardStatement discardStatement:
+                {
+                    foreach (var arg in discardStatement.FunctionInvocation.FunctionInvocationTail.Arguments)
+                    {
+                        GenerateILCode_Expression(func, arg.Expression);
+                    }
+                    IL_Emitter.Emit_Call(discardStatement.FunctionInvocation.TargetFunctionName.Token.Value, discardStatement.FunctionInvocation.FunctionInvocationTail.Arguments.Count);
+                    IL_Emitter.Emit_DiscardReturn();
+                }
+                break;
+
+            case IfStatement ifStatement:
+                {
+                    GenerateILCode_Expression(func, ifStatement.Condition.Expression);
+                    IL_Emitter.Emit_BoolCheck();
+                    int curIfLabelCount = _ifLabelCounter;
+                    _ifLabelCounter++;
+                    IL_Emitter.Emit_IfBegin(curIfLabelCount);
+                    foreach (var if_stmt in ifStatement.Statements)
+                    {
+                        GenerateILCode_Statement(func, if_stmt);
+                    }
+                    if (ifStatement.ElseStatement is not null)
+                    {
+                        IL_Emitter.Emit_Else(true, curIfLabelCount);
+                        GenerateILCode_Statement(func, ifStatement.ElseStatement);
+                    }
+                    else
+                    {
+                        IL_Emitter.Emit_Else(false, curIfLabelCount);
+                    }
+
+                    IL_Emitter.Emit_IfEnd(curIfLabelCount);
+                }
+                break;
+
+            case ElseStatement elseStatement:
+                {
+                    foreach (var else_stmt in elseStatement.Statements)
+                    {
+                        GenerateILCode_Statement(func, else_stmt);
+                    }
+                }
+                break;
         }
     }
 
     static void GenerateILCode_Expression(FunctionDeclaration func, Expression expr)
     {
-        if (expr is TermIdentifier)
+        switch (expr)
         {
-            TermIdentifier term = (TermIdentifier)expr;
-            for (int i = 0; i < func.FunctionHeader.Parameters.Count; ++i)
-            {
-                if (func.FunctionHeader.Parameters[i].ParamName.Token.Value == term.Identifier.Token.Value)
+            case TermIdentifier termIdentifier:
                 {
-                    IL_Emitter.Emit_LoadArgVar(i);
-                    break;
+                    for (int i = 0; i < func.FunctionHeader.Parameters.Count; ++i)
+                    {
+                        if (func.FunctionHeader.Parameters[i].ParamName.Token.Value == termIdentifier.Identifier.Token.Value)
+                        {
+                            IL_Emitter.Emit_LoadArgVar(i);
+                            break;
+                        }
+                    }
+                    for (int i = 0; i < func.FunctionBody.LocalVariableDeclarations.Count; ++i)
+                    {
+                        if (func.FunctionBody.LocalVariableDeclarations[i].VarName.Token.Value == termIdentifier.Identifier.Token.Value)
+                        {
+                            IL_Emitter.Emit_LoadLocalVar(i);
+                            break;
+                        }
+                    }
                 }
-            }
-            for (int i = 0; i < func.FunctionBody.LocalVariableDeclarations.Count; ++i)
-            {
-                if (func.FunctionBody.LocalVariableDeclarations[i].VarName.Token.Value == term.Identifier.Token.Value)
+                break;
+
+            case TermNumericLiteral termNumericLiteral:
                 {
-                    IL_Emitter.Emit_LoadLocalVar(i);
-                    break;
+                    IL_Emitter.Emit_LoadConst(termNumericLiteral.NumericLiteral.Token.Value);
                 }
-            }
-        }
-        else if (expr is TermNumericLiteral)
-        {
-            IL_Emitter.Emit_LoadConst(((TermNumericLiteral)expr).NumericLiteral.Token.Value);
-        }
-        else if (expr is FunctionInvocation)
-        {
-            var funcInvoke = (FunctionInvocation)expr;
-            foreach (var arg in funcInvoke.FunctionInvocationTail.Arguments)
-            {
-                GenerateILCode_Expression(func, arg.Expression);
-            }
-            IL_Emitter.Emit_Call(funcInvoke.TargetFunctionName.Token.Value, funcInvoke.FunctionInvocationTail.Arguments.Count);
+                break;
+
+            case FunctionInvocation functionInvocation:
+                {
+                    foreach (var arg in functionInvocation.FunctionInvocationTail.Arguments)
+                    {
+                        GenerateILCode_Expression(func, arg.Expression);
+                    }
+                    IL_Emitter.Emit_Call(functionInvocation.TargetFunctionName.Token.Value, functionInvocation.FunctionInvocationTail.Arguments.Count);
+                }
+                break;
         }
     }
 }
